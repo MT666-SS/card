@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>你在恋爱里是哪种人格？</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#fff5f7,#ffe9f0 55%,#fff8ec);min-height:100vh;color:#4a2b3a;display:flex;justify-content:center;padding:20px 14px 40px}
+  .wrap{width:100%;max-width:520px}
+  .card{background:rgba(255,255,255,.92);border-radius:24px;padding:28px 22px;box-shadow:0 12px 40px rgba(214,120,150,.18)}
+  .tag{display:inline-block;background:#ffe0ea;color:#c24b73;font-size:12px;padding:4px 12px;border-radius:999px;margin-bottom:14px}
+  h1{font-size:26px;line-height:1.35;margin-bottom:10px}
+  .sub{color:#8a6474;font-size:14px;line-height:1.7}
+  .btn{display:block;width:100%;border:none;cursor:pointer;background:linear-gradient(90deg,#f2789f,#f5a65b);color:#fff;font-size:16px;font-weight:700;padding:15px;border-radius:999px;margin-top:22px}
+  .btn:active{transform:scale(.98)}
+  .bar{height:8px;background:#ffe0ea;border-radius:999px;overflow:hidden;margin-bottom:8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#f2789f,#f5a65b);width:0;transition:width .3s}
+  .step{font-size:12px;color:#c24b73;margin-bottom:16px}
+  .q{font-size:19px;font-weight:700;line-height:1.5;margin-bottom:18px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #ffd6e2;color:#4a2b3a;font-size:15px;padding:14px 16px;border-radius:16px;margin-bottom:12px;cursor:pointer;line-height:1.5}
+  .opt:hover{border-color:#f2789f;background:#fff5f8}
+  .result-emoji{font-size:56px;text-align:center;margin:6px 0 10px}
+  .result-name{text-align:center;font-size:24px;font-weight:800;margin-bottom:6px}
+  .result-slogan{text-align:center;color:#c24b73;font-size:14px;margin-bottom:18px}
+  .section{background:#fff5f8;border-radius:16px;padding:16px;margin-bottom:12px}
+  .section h3{font-size:14px;color:#c24b73;margin-bottom:8px}
+  .section p{font-size:14px;line-height:1.8;color:#5c3a49}
+  .chips{text-align:center;margin:14px 0 4px}
+  .chip{display:inline-block;background:#ffe0ea;color:#a83a5f;font-size:12px;padding:4px 12px;border-radius:999px;margin:3px}
+  .foot{text-align:center;color:#b08a98;font-size:12px;margin-top:18px;line-height:1.7}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 开始页 -->
+  <div class="card" id="start">
+    <span class="tag">12 题 · 约 1 分钟</span>
+    <h1>你在恋爱里<br>是哪种人格？</h1>
+    <p class="sub">有人恋爱像小太阳，有人像猫，有人嘴上说不在乎、心里已经演完一部剧。凭第一直觉选，看看你是哪一种，顺便测测你的“恋爱脑指数”。</p>
+    <button class="btn" onclick="startQuiz()">开始测试</button>
+    <p class="foot">本测试为原创娱乐内容，结果仅供开心和分享，<br>不构成心理测评或诊断。</p>
+  </div>
+
+  <!-- 答题页 -->
+  <div class="card hidden" id="quiz">
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="step" id="stepText"></div>
+    <div class="q" id="qText"></div>
+    <div id="opts"></div>
+  </div>
+
+  <!-- 结果页 -->
+  <div class="card hidden" id="result">
+    <div class="result-emoji" id="rEmoji"></div>
+    <div class="result-name" id="rName"></div>
+    <div class="result-slogan" id="rSlogan"></div>
+    <div class="chips" id="rChips"></div>
+    <div class="section"><h3>你的恋爱模式</h3><p id="rMode"></p></div>
+    <div class="section"><h3>恋爱脑指数</h3><p id="rIndex"></p></div>
+    <div class="section"><h3>最适合你的另一半</h3><p id="rMatch"></p></div>
+    <div class="section"><h3>给你的小提醒</h3><p id="rTip"></p></div>
+    <button class="btn" onclick="shareResult()">复制结果文案，发给 TA 看</button>
+    <button class="btn" style="background:#fff;color:#c24b73;border:2px solid #ffd6e2" onclick="location.reload()">再测一次</button>
+    <p class="foot">截图保存你的结果，看看朋友测出来是哪种。<br>本测试为娱乐内容，不构成心理测评或诊断。</p>
+  </div>
+</div>
+
+<script>
+// A=小太阳 B=猫系 C=细节控 D=清醒派
+const QUESTIONS = [
+  ["TA 半天没回消息，你的第一反应是？",
+    ["有点失落，但相信 TA 在忙","无所谓，我也正好忙自己的","开始回想自己哪句话说错了","正常，成年人都有自己的事"]],
+  ["约会时你最看重什么？",
+    ["氛围开心，笑个不停","舒服自在，不用刻意找话","TA 有没有记住我的喜好","聊得来，三观合拍"]],
+  ["吵架了，你通常会？",
+    ["先哄人，冷战最伤感情","先冷静，气消了再说","复盘细节，搞清楚谁对谁错","就事论事，解决问题优先"]],
+  ["收到礼物，你最开心的是？",
+    ["只要是 TA 送的都开心","实用又不占地方的","一看就花了心思准备的","正好是我需要的"]],
+  ["你表达喜欢的方式是？",
+    ["直接说，也天天黏着","嘴上不说，行动上照顾","记住每个纪念日和细节","支持 TA 的目标和选择"]],
+  ["TA 和异性朋友单独吃饭，你会？",
+    ["吃醋，但会直接问清楚","没什么，我也有自己的朋友","表面平静，心里反复想","提前报备过就没问题"]],
+  ["理想的恋爱状态是？",
+    ["热热闹闹，天天有新鲜感","各自独立，又彼此惦记","被偏爱、被坚定选择","一起变好，互相成就"]],
+  ["TA 情绪低落时，你会？",
+    ["想尽办法逗 TA 开心","安静陪着，不打扰","追问原因，想帮 TA 解决","给空间，需要时再出现"]],
+  ["你手机里存 TA 的照片多吗？",
+    ["超多，还设了壁纸","有几张好看的","连聊天截图都分类存好","不多，重要的记在心里"]],
+  ["朋友说你恋爱后变了，你觉得？",
+    ["变开心了，这是好事","没怎么变，还是我自己","确实更在意细节了","变理智了，更懂自己了"]],
+  ["异地恋，你能接受吗？",
+    ["很难，我需要陪伴感","可以，各自过好生活","能，但要每天报备","看未来规划，有终点就行"]],
+  ["一句话形容你想要的爱情？",
+    ["轰轰烈烈，不留遗憾","细水长流，岁月静好","独一无二，非我不可","势均力敌，共同成长"]]
+];
+
+const RESULTS = {
+  A:{emoji:"☀️",name:"小太阳人格",slogan:"爱就要热烈，喜欢就要说出口",
+     chips:["热情直球","情绪价值拉满","黏人但可爱"],
+     mode:"你谈恋爱主打一个真诚热烈：开心会分享，委屈会直说，喜欢一个人全世界都看得出来。你的感染力很强，和你在一起很少冷场，TA 的情绪很容易被你带动。你的小弱点是太在意回应，TA 一冷淡，你的电量就掉得特别快。",
+     index:"85 分 · 恋爱脑但快乐型。你容易上头，但上头得坦坦荡荡；只要对方同样真诚，你就是最甜的那种恋人。",
+     match:"能接住你热情、愿意及时回应的人。最怕忽冷忽热型，那会把你的太阳一点点耗没电。",
+     tip:"热情是你的天赋，不用改。只是记得把一部分电量留给自己：朋友、爱好、独处时间，都是你的充电桩。"},
+  B:{emoji:"🐱",name:"猫系人格",slogan:"爱你，但我先是我自己",
+     chips:["独立松弛","嘴硬心软","需要空间"],
+     mode:"你谈恋爱像猫：亲近时软乎乎，需要独处时谁也别打扰。你不查岗、不黏人、不搞情感绑架，给对方的自由度拉满。你的小弱点是太能忍、太不说，委屈攒到最后容易突然爆发，让 TA 一脸懵。",
+     index:"40 分 · 清醒的恋爱脑。你会心动，但绝不会把生活全押在一个人身上；你的世界里，爱情是加分项，不是全部。",
+     match:"尊重边界、情绪稳定的人。最怕控制欲强、需要 24 小时报备型，你会想连夜逃跑。",
+     tip:"独立很迷人，但偶尔主动说一句“我想你了”，不会让你掉价，只会让 TA 开心一整天。"},
+  C:{emoji:"🔍",name:"细节控人格",slogan:"爱藏在细节里，我都看得见",
+     chips:["敏感细腻","仪式感强","记性超好"],
+     mode:"你谈恋爱自带放大镜：TA 记住你随口说的话，你能开心三天；TA 忘了纪念日，你也能难过三天。你对感情极其认真，付出细致入微，是那种会把爱落到实处的人。你的小弱点是容易内耗，一句没回的消息能在心里演完一部连续剧。",
+     index:"95 分 · 高浓度恋爱脑。你的爱很深、很满，但也最容易受伤；选对人，你的深情就是宝藏，选错人，就是消耗。",
+     match:"细心、守诺、愿意给足安全感的人。最怕大大咧咧、觉得仪式感没用型，你的委屈 TA 根本看不见。",
+     tip:"细节是爱的证据，但不是爱的全部。少一点反复确认，多一点直接沟通，你会轻松很多。"},
+  D:{emoji:"🧭",name:"清醒派人格",slogan:"爱是选择，不是将就",
+     chips:["理智通透","边界感强","长期主义"],
+     mode:"你谈恋爱像做人生规划：看人品、看三观、看未来，情绪上头也拉得回来。你不恋爱脑、不委曲求全，关系里有问题会直面解决。你的小弱点是太理性，偶尔让 TA 觉得你不够心动、不够浪漫，像在和合伙人谈恋爱。",
+     index:"25 分 · 恋爱脑绝缘体。你不是不懂爱，你是太懂自己要什么；宁缺毋滥是你的底线，也是你的底气。",
+     match:"上进、靠谱、能一起规划未来的人。最怕情绪化、只谈感觉不谈以后型，聊三次你就想撤了。",
+     tip:"清醒是你的铠甲，但偶尔放下分析、单纯享受心动，爱情会多一点甜。理性选人，感性相处。"}
+};
+
+let cur = 0;
+const scores = {A:0,B:0,C:0,D:0};
+const keys = ["A","B","C","D"];
+
+function startQuiz(){
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  render();
+}
+function render(){
+  const [q, opts] = QUESTIONS[cur];
+  document.getElementById("barFill").style.width = (cur/QUESTIONS.length*100)+"%";
+  document.getElementById("stepText").textContent = "第 "+(cur+1)+" / "+QUESTIONS.length+" 题";
+  document.getElementById("qText").textContent = q;
+  const box = document.getElementById("opts");
+  box.innerHTML = "";
+  opts.forEach((t,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = "ABCD"[i]+"．"+t;
+    b.onclick = ()=>{ scores[keys[i]]++; cur++; cur<QUESTIONS.length ? render() : showResult(); };
+    box.appendChild(b);
+  });
+}
+let finalKey = "A";
+function showResult(){
+  finalKey = keys.reduce((a,b)=> scores[b]>scores[a] ? b : a, "A");
+  const r = RESULTS[finalKey];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("rEmoji").textContent = r.emoji;
+  document.getElementById("rName").textContent = r.name;
+  document.getElementById("rSlogan").textContent = r.slogan;
+  document.getElementById("rChips").innerHTML = r.chips.map(c=>'<span class="chip">'+c+"</span>").join("");
+  document.getElementById("rMode").textContent = r.mode;
+  document.getElementById("rIndex").textContent = r.index;
+  document.getElementById("rMatch").textContent = r.match;
+  document.getElementById("rTip").textContent = r.tip;
+  window.scrollTo(0,0);
+}
+function shareResult(){
+  const r = RESULTS[finalKey];
+  const text = "我测出来是「"+r.name+"」"+r.emoji+" "+r.slogan+"。你也测测你是哪种恋爱人格？";
+  if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>alert("已复制，去发给 TA 吧！")); }
+  else{ prompt("复制这段文案：", text); }
+}
+</script>
+</body>
+</html>

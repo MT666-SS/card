@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>给你的电子贺卡</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;color:#fff;
+       background:linear-gradient(180deg,#0d2b3e 0%,#14425e 55%,#1d5a74 100%)}
+  body.newyear{background:linear-gradient(180deg,#5e1220 0%,#8a1c2e 55%,#b03040 100%)}
+  body.birthday{background:linear-gradient(180deg,#3a2a6e 0%,#5b439e 55%,#8a63c9 100%)}
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+  .stage{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;text-align:center}
+  .hint{font-size:14px;opacity:.85;margin-bottom:22px;letter-spacing:2px}
+  .envelope{width:min(320px,84vw);aspect-ratio:1.55;background:linear-gradient(160deg,#fdf6ec,#f3e3c8);border-radius:14px;
+            position:relative;cursor:pointer;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .seal{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%,#e85d75,#b02a44);display:flex;align-items:center;justify-content:center;
+        font-size:26px;box-shadow:0 6px 18px rgba(176,42,68,.5);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}
+  .to{position:absolute;left:0;right:0;bottom:16px;color:#8a6a3b;font-size:14px;letter-spacing:1px}
+  .card{display:none;width:min(420px,92vw);background:linear-gradient(170deg,#fffdf7,#fff6e8);color:#5a3d2b;border-radius:22px;
+        padding:36px 26px 30px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:rise .8s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(36px) scale(.96)}to{opacity:1;transform:none}}
+  .card .icon{font-size:64px;line-height:1.1}
+  .card h1{font-size:27px;margin:12px 0 6px;letter-spacing:1px}
+  .card .en{color:#c19a5b;font-size:13px;letter-spacing:4px;margin-bottom:20px}
+  .card .msg{font-size:16px;line-height:2;white-space:pre-line}
+  .card .from{margin-top:24px;color:#a07a4a;font-size:14px}
+  .lights{font-size:18px;letter-spacing:6px;margin-bottom:6px}
+  .btn{margin-top:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55);color:#fff;
+       padding:12px 28px;border-radius:999px;font-size:15px;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,#f2789f,#f5a65b);border:none;font-weight:700}
+  .editor{display:none;width:min(440px,94vw);background:rgba(255,255,255,.96);color:#4a2b3a;border-radius:22px;
+          padding:24px 20px;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .editor h2{font-size:19px;margin-bottom:16px;text-align:center}
+  .editor label{display:block;font-size:13px;color:#a83a5f;margin:14px 0 6px;font-weight:700}
+  .editor input,.editor textarea,.editor select{width:100%;border:2px solid #ffd6e2;border-radius:12px;padding:12px;
+          font-size:15px;font-family:inherit;color:#4a2b3a;background:#fff}
+  .editor textarea{min-height:110px;resize:vertical;line-height:1.7}
+  .editor .row{display:flex;gap:10px}
+  .editor .row>div{flex:1}
+  .linkbox{display:none;width:100%;font-family:inherit;margin-top:16px;background:#fff5f8;border:1px dashed #f2789f;border-radius:12px;padding:12px;
+           font-size:12px;word-break:break-all;color:#a83a5f;line-height:1.6}
+  .tip{display:none;margin-top:10px;text-align:center;color:#2e9e6b;font-size:14px;font-weight:700}
+  .foot{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:11px;opacity:.55;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="stage">
+  <div id="cover">
+    <div class="hint">✦ 你收到一张电子贺卡 ✦</div>
+    <div class="envelope" onclick="openCard()">
+      <div class="seal" id="seal">💌</div>
+      <div class="to" id="toText"></div>
+    </div>
+    <div class="hint" style="margin-top:22px">点开火漆印，拆开看看</div>
+    <button class="btn" onclick="showEditor()">✏️ 自己写一张</button>
+  </div>
+
+  <div class="card" id="card">
+    <div class="lights" id="lights">✨🎄✨</div>
+    <div class="icon" id="icon">🎄</div>
+    <h1 id="title">圣诞快乐</h1>
+    <div class="en" id="en">MERRY CHRISTMAS</div>
+    <div class="msg" id="msg"></div>
+    <div class="from" id="fromText"></div>
+  </div>
+  <div id="cardBtns" style="display:none">
+    <button class="btn primary" onclick="shareToFriend()">💌 分享给好友</button><br>
+    <button class="btn" onclick="showEditor()">✏️ 自己写一张</button>
+    <button class="btn" onclick="location.reload()">再拆一次</button>
+    <textarea class="linkbox" id="linkBox" readonly rows="3"></textarea>
+    <div class="tip" id="copyTip"></div>
+  </div>
+
+  <div class="editor" id="editor">
+    <h2>✏️ 写你的贺卡</h2>
+    <label>选择主题</label>
+    <select id="fTheme">
+      <option value="christmas">🎄 圣诞</option>
+      <option value="newyear">🧧 新年</option>
+      <option value="birthday">🎂 生日</option>
+    </select>
+    <div class="row">
+      <div><label>送给谁</label><input id="fTo" placeholder="收卡人名字"></div>
+      <div><label>你的名字</label><input id="fFrom" placeholder="落款"></div>
+    </div>
+    <label>祝福语</label>
+    <textarea id="fMsg" maxlength="300" placeholder="写下你想说的话…"></textarea>
+    <button class="btn primary" style="width:100%" onclick="previewCard()">预览贺卡</button>
+    <button class="btn" style="width:100%;color:#c24b73;border-color:#ffd6e2" onclick="shareToFriend()">💌 分享给好友</button>
+    <textarea class="linkbox" id="linkBox2" readonly rows="3"></textarea>
+    <div class="tip" id="copyTip2"></div>
+  </div>
+</div>
+<div class="foot">原创互动电子贺卡 · 可自己写祝福分享给好友</div>
+
+<script>
+const THEMES = {
+  christmas:{icon:"🎄",seal:"🎄",title:"圣诞快乐",en:"MERRY CHRISTMAS",lights:"✨🎄✨",
+    msg:"愿这个冬天，\n有人陪你吃热乎乎的火锅，\n有人记得你随口说过的小愿望。\n圣诞快乐，平安喜乐。"},
+  newyear:{icon:"🧧",seal:"🧧",title:"新年快乐",en:"HAPPY NEW YEAR",lights:"🏮✨🏮",
+    msg:"新的一年，\n愿你想要的都得到，\n得到的都美好。\n身体健康，万事顺意，\n我们都要越来越好。"},
+  birthday:{icon:"🎂",seal:"🎂",title:"生日快乐",en:"HAPPY BIRTHDAY",lights:"🎈✨🎈",
+    msg:"今天是你的日子，\n愿蛋糕甜、愿望灵、\n身边都是喜欢的人。\n新的一岁，继续闪闪发光。"}
+};
+function b64urlEncode(bytes){
+  let bin=""; bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecode(str){
+  str=str.replace(/-/g,"+").replace(/_/g,"/");
+  while(str.length%4) str+="=";
+  const bin=atob(str), bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+async function encodePayload(obj){
+  const raw=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){
+    const cs=new CompressionStream("gzip");
+    const buf=await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer();
+    return "g"+b64urlEncode(new Uint8Array(buf));
+  }
+  return "r"+b64urlEncode(raw);
+}
+async function decodePayload(str){
+  const bytes=b64urlDecode(str.slice(1));
+  if(str[0]==="g" && window.DecompressionStream){
+    const ds=new DecompressionStream("gzip");
+    const buf=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(buf));
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function readParams(){
+  const h = location.hash.replace(/^#/,"");
+  const p = new URLSearchParams(h || location.search.replace(/^\?/,""));
+  return {theme:THEMES[p.get("theme")]?p.get("theme"):"christmas",
+          to:p.get("to")||"", from:p.get("from")||"", msg:p.get("msg")||"", code:p.get("c")||""};
+}
+let state = readParams();
+function applyState(){
+  const t = THEMES[state.theme];
+  document.body.className = state.theme==="christmas" ? "" : state.theme;
+  document.getElementById("toText").textContent = "致：" + (state.to || "亲爱的你");
+  document.getElementById("seal").textContent = t.seal;
+  document.getElementById("icon").textContent = t.icon;
+  document.getElementById("lights").textContent = t.lights;
+  document.getElementById("title").textContent = t.title;
+  document.getElementById("en").textContent = t.en;
+  document.getElementById("msg").textContent = state.msg || t.msg;
+  document.getElementById("fromText").textContent = state.from ? ("—— " + state.from) : "";
+}
+applyState();
+if(state.code){
+  decodePayload(state.code).then(o=>{
+    state={theme:THEMES[o.t]?o.t:"christmas",to:o.to||"",from:o.f||"",msg:o.m||""};
+    applyState();
+  }).catch(()=>{});
+}
+function openCard(){
+  document.getElementById("cover").style.display = "none";
+  document.getElementById("editor").style.display = "none";
+  document.getElementById("card").style.display = "block";
+  document.getElementById("cardBtns").style.display = "block";
+  burst();
+}
+function showEditor(){
+  document.getElementById("cover").style.display = "none";
+  document.getElementById("card").style.display = "none";
+  document.getElementById("cardBtns").style.display = "none";
+  document.getElementById("editor").style.display = "block";
+  document.getElementById("fTheme").value = state.theme;
+  document.getElementById("fTo").value = state.to;
+  document.getElementById("fFrom").value = state.from;
+  document.getElementById("fMsg").value = state.msg || THEMES[state.theme].msg;
+}
+function collectForm(){
+  if(document.getElementById("editor").style.display !== "none"){
+    state = {theme:document.getElementById("fTheme").value,
+             to:document.getElementById("fTo").value.trim(),
+             from:document.getElementById("fFrom").value.trim(),
+             msg:document.getElementById("fMsg").value.trim()};
+    applyState();
+  }
+}
+function previewCard(){ collectForm(); openCard(); }
+async function buildShareLink(){
+  collectForm();
+  const base = location.href.split("#")[0].split("?")[0];
+  const payload={t:state.theme};
+  if(state.to) payload.to=state.to;
+  if(state.from) payload.f=state.from;
+  if(state.msg && state.msg!==THEMES[state.theme].msg) payload.m=state.msg;
+  return base + "#c=" + await encodePayload(payload);
+}
+async function shareToFriend(){
+  const link = await buildShareLink();
+  ["linkBox","linkBox2"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
+  const tip=(txt)=>["copyTip","copyTip2"].forEach(id=>{const el=document.getElementById(id);
+    el.textContent=txt; el.style.display="block";});
+  if(navigator.share){
+    try{ await navigator.share({title:"给你一张电子贺卡",text:"我给你写了一张电子贺卡，点开拆信封看看",url:link});
+      tip("✅ 已打开分享，选好友发送吧"); return; }catch(e){ if(e.name==="AbortError") return; }
+  }
+  let ok=false;
+  try{ await navigator.clipboard.writeText(link); ok=true; }catch(e){}
+  if(!ok){
+    const el=document.getElementById(document.getElementById("editor").style.display!=="none"?"linkBox2":"linkBox");
+    el.focus(); el.select(); el.setSelectionRange(0,link.length);
+    try{ ok=document.execCommand("copy"); }catch(e){}
+  }
+  tip(ok ? "✅ 链接已复制，粘贴发给好友吧" : "链接已选中，长按复制发给好友");
+}
+// 雪花 / 彩纸粒子
+const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
+let W,H,flakes=[],burstParts=[];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+resize(); addEventListener("resize",resize);
+for(let i=0;i<90;i++) flakes.push({x:Math.random()*2000,y:Math.random()*1200,r:1+Math.random()*2.6,s:.4+Math.random()*1.1,o:.35+Math.random()*.6});
+function burst(){
+  const colors=["#ffd166","#ef476f","#06d6a0","#fff3b0","#f5a65b"];
+  for(let i=0;i<120;i++) burstParts.push({x:W/2,y:H/2,vx:(Math.random()-.5)*11,vy:(Math.random()-.75)*11,
+    r:2+Math.random()*3.5,c:colors[i%colors.length],life:70+Math.random()*40});
+}
+(function loop(){
+  ctx.clearRect(0,0,W,H); ctx.fillStyle="#fff";
+  flakes.forEach(f=>{ f.y+=f.s; f.x+=Math.sin(f.y/40)*.4; if(f.y>H+6){f.y=-6;f.x=Math.random()*W;}
+    ctx.globalAlpha=f.o; ctx.beginPath(); ctx.arc(f.x%W,f.y,f.r,0,7); ctx.fill(); });
+  ctx.globalAlpha=1;
+  burstParts = burstParts.filter(b=>b.life>0);
+  burstParts.forEach(b=>{ b.x+=b.vx; b.y+=b.vy; b.vy+=.16; b.life--;
+    ctx.fillStyle=b.c; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill(); });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
