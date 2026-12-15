@@ -217,7 +217,9 @@ async function buildShareLink(){
   if(state.to) payload.to=state.to;
   if(state.from) payload.f=state.from;
   if(state.msg && state.msg!==THEMES[state.theme].msg) payload.m=state.msg;
-  return base + "#c=" + await encodePayload(payload);
+  const link = base + "?c=" + await encodePayload(payload);
+  try{ history.replaceState(null,"",link); }catch(e){}
+  return link;
 }
 function showLink(link){
   ["linkBox","linkBox2","linkBox3"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
