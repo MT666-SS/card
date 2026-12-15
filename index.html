@@ -120,22 +120,38 @@ function b64urlDecode(str){
   return bytes;
 }
 async function encodePayload(obj){
-  const raw=new TextEncoder().encode(JSON.stringify(obj));
+  const themeCode={christmas:"c",newyear:"n",birthday:"b"}[obj.t]||"c";
+  const compact=[themeCode,obj.to||"",obj.f||"",obj.m||""].join("|");
+  const raw=new TextEncoder().encode(compact);
+  let best="r"+b64urlEncode(raw);
   if(window.CompressionStream){
-    const cs=new CompressionStream("gzip");
-    const buf=await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer();
-    return "g"+b64urlEncode(new Uint8Array(buf));
+    try{
+      const cs=new CompressionStream("deflate-raw");
+      const buf=await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer();
+      const gz="d"+b64urlEncode(new Uint8Array(buf));
+      if(gz.length<best.length) best=gz;
+    }catch(e){}
   }
-  return "r"+b64urlEncode(raw);
+  return best;
 }
 async function decodePayload(str){
   const bytes=b64urlDecode(str.slice(1));
-  if(str[0]==="g" && window.DecompressionStream){
+  let text;
+  if(str[0]==="d" && window.DecompressionStream){
+    const ds=new DecompressionStream("deflate-raw");
+    const buf=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    text=new TextDecoder().decode(buf);
+  } else if(str[0]==="g" && window.DecompressionStream){
     const ds=new DecompressionStream("gzip");
     const buf=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
-    return JSON.parse(new TextDecoder().decode(buf));
+    text=new TextDecoder().decode(buf);
+  } else {
+    text=new TextDecoder().decode(bytes);
   }
-  return JSON.parse(new TextDecoder().decode(bytes));
+  if(text.startsWith("{")) return JSON.parse(text);
+  const parts=text.split("|");
+  const theme={c:"christmas",n:"newyear",b:"birthday"}[parts[0]]||"christmas";
+  return {t:theme,to:parts[1]||"",f:parts[2]||"",m:parts.slice(3).join("|")||""};
 }
 function readParams(){
   const h = location.hash.replace(/^#/,"");
