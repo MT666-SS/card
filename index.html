@@ -69,7 +69,7 @@
     <div class="from" id="fromText"></div>
   </div>
   <div id="cardBtns" style="display:none">
-    <button class="btn primary" onclick="shareToFriend()">💌 分享给好友</button><br>
+    <button class="btn primary" onclick="shareToFriend()">💌 分享给好友</button> <button class="btn" onclick="copyLinkOnly()">📋 复制链接</button><br>
     <button class="btn" onclick="showEditor()">✏️ 自己写一张</button>
     <button class="btn" onclick="location.reload()">再拆一次</button>
     <textarea class="linkbox" id="linkBox" readonly rows="3"></textarea>
@@ -92,6 +92,7 @@
     <textarea id="fMsg" maxlength="300" placeholder="写下你想说的话…"></textarea>
     <button class="btn primary" style="width:100%" onclick="previewCard()">预览贺卡</button>
     <button class="btn" style="width:100%;color:#c24b73;border-color:#ffd6e2" onclick="shareToFriend()">💌 分享给好友</button>
+    <button class="btn" style="width:100%;color:#c24b73;border-color:#ffd6e2" onclick="copyLinkOnly()">📋 复制链接</button>
     <textarea class="linkbox" id="linkBox2" readonly rows="3"></textarea>
     <div class="tip" id="copyTip2"></div>
   </div>
@@ -198,23 +199,40 @@ async function buildShareLink(){
   if(state.msg && state.msg!==THEMES[state.theme].msg) payload.m=state.msg;
   return base + "#c=" + await encodePayload(payload);
 }
+function showLink(link){
+  ["linkBox","linkBox2"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
+}
+function showTip(txt){
+  ["copyTip","copyTip2"].forEach(id=>{const el=document.getElementById(id);
+    el.textContent=txt; el.style.display="block";});
+}
+async function tryCopy(link){
+  try{ await navigator.clipboard.writeText(link); return true; }catch(e){}
+  const inEditor=document.getElementById("editor").style.display!=="none";
+  const el=document.getElementById(inEditor?"linkBox2":"linkBox");
+  el.removeAttribute("readonly");
+  el.focus(); el.select();
+  try{ el.setSelectionRange(0,link.length); }catch(e){}
+  let ok=false;
+  try{ ok=document.execCommand("copy"); }catch(e){}
+  el.setAttribute("readonly","");
+  return ok;
+}
+async function copyLinkOnly(){
+  const link=await buildShareLink();
+  showLink(link);
+  const ok=await tryCopy(link);
+  showTip(ok ? "✅ 链接已复制，粘贴发给好友吧" : "链接在上面，长按它全选复制发给好友");
+}
 async function shareToFriend(){
   const link = await buildShareLink();
-  ["linkBox","linkBox2"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
-  const tip=(txt)=>["copyTip","copyTip2"].forEach(id=>{const el=document.getElementById(id);
-    el.textContent=txt; el.style.display="block";});
+  showLink(link);
   if(navigator.share){
     try{ await navigator.share({title:"给你一张电子贺卡",text:"我给你写了一张电子贺卡，点开拆信封看看",url:link});
-      tip("✅ 已打开分享，选好友发送吧"); return; }catch(e){ if(e.name==="AbortError") return; }
+      showTip("✅ 已打开分享，选好友发送吧"); return; }catch(e){ if(e.name==="AbortError") return; }
   }
-  let ok=false;
-  try{ await navigator.clipboard.writeText(link); ok=true; }catch(e){}
-  if(!ok){
-    const el=document.getElementById(document.getElementById("editor").style.display!=="none"?"linkBox2":"linkBox");
-    el.focus(); el.select(); el.setSelectionRange(0,link.length);
-    try{ ok=document.execCommand("copy"); }catch(e){}
-  }
-  tip(ok ? "✅ 链接已复制，粘贴发给好友吧" : "链接已选中，长按复制发给好友");
+  const ok=await tryCopy(link);
+  showTip(ok ? "✅ 链接已复制，粘贴发给好友吧" : "链接在上面，长按它全选复制发给好友");
 }
 // 雪花 / 彩纸粒子
 const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
