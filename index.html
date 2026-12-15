@@ -57,7 +57,11 @@
       <div class="to" id="toText"></div>
     </div>
     <div class="hint" style="margin-top:22px">点开火漆印，拆开看看</div>
-    <button class="btn" onclick="showEditor()">✏️ 自己写一张</button>
+    <button class="btn" onclick="showEditor()">✏️ 自己写一张</button><br>
+    <button class="btn primary" onclick="shareToFriend()">💌 分享给好友</button>
+    <button class="btn" onclick="copyLinkOnly()">📋 复制链接</button>
+    <textarea class="linkbox" id="linkBox3" readonly rows="3"></textarea>
+    <div class="tip" id="copyTip3"></div>
   </div>
 
   <div class="card" id="card">
@@ -197,7 +201,7 @@ function showEditor(){
   document.getElementById("fMsg").value = state.msg || THEMES[state.theme].msg;
 }
 function collectForm(){
-  if(document.getElementById("editor").style.display !== "none"){
+  if(document.getElementById("editor").style.display === "block"){
     state = {theme:document.getElementById("fTheme").value,
              to:document.getElementById("fTo").value.trim(),
              from:document.getElementById("fFrom").value.trim(),
@@ -216,16 +220,17 @@ async function buildShareLink(){
   return base + "#c=" + await encodePayload(payload);
 }
 function showLink(link){
-  ["linkBox","linkBox2"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
+  ["linkBox","linkBox2","linkBox3"].forEach(id=>{const el=document.getElementById(id); el.value=link; el.style.display="block";});
 }
 function showTip(txt){
-  ["copyTip","copyTip2"].forEach(id=>{const el=document.getElementById(id);
+  ["copyTip","copyTip2","copyTip3"].forEach(id=>{const el=document.getElementById(id);
     el.textContent=txt; el.style.display="block";});
 }
 async function tryCopy(link){
   try{ await navigator.clipboard.writeText(link); return true; }catch(e){}
-  const inEditor=document.getElementById("editor").style.display!=="none";
-  const el=document.getElementById(inEditor?"linkBox2":"linkBox");
+  const inEditor=document.getElementById("editor").style.display==="block";
+  const inCover=document.getElementById("cover").style.display!=="none";
+  const el=document.getElementById(inEditor?"linkBox2":(inCover?"linkBox3":"linkBox"));
   el.removeAttribute("readonly");
   el.focus(); el.select();
   try{ el.setSelectionRange(0,link.length); }catch(e){}
